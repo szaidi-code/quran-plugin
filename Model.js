@@ -463,8 +463,13 @@ function reciterLabel(reciter, language) {
   return reciter.englishName || reciter.name
 }
 
+// Host tooltips may use automatic rich text detection, including for cached names.
+function plainLabel(label) {
+  return String(label || "").replace(/</g, "‹").replace(/>/g, "›")
+}
+
 function reciterDisplayLabel(reciter, language) {
-  return reciterLabel(reciter, language)
+  return plainLabel(reciterLabel(reciter, language))
 }
 
 // --- filtering ------------------------------------------------------------

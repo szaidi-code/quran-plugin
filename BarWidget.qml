@@ -585,6 +585,7 @@ BarWidget {
                                 spacing: Style.space(4)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     text: currentSurah ? Model.surahDisplayLabel(currentSurah, root.lang()) : root.tr("noSurahSelected")
                                     color: root.fg
@@ -595,6 +596,7 @@ BarWidget {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     text: quranService && quranService.exactAyah ? "Mishary Alafasi · Ayah " + quranService.exactAyah : currentReciter ? Model.reciterDisplayLabel(currentReciter, root.lang()) : "Quran Player"
                                     color: root.mutedC
@@ -614,6 +616,7 @@ BarWidget {
                             height: Style.space(28)
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "󰖟"
                                 color: (root.activeTab === "qurancom" && root.browseExpanded && !root.settingsOpen) || qcomArea.containsMouse ? root.accentC : root.mutedC
@@ -648,6 +651,7 @@ BarWidget {
                             height: Style.space(28)
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "󰒓"
                                 color: settingsArea.containsMouse ? root.accentC : root.mutedC
@@ -745,6 +749,7 @@ BarWidget {
                             height: elapsedText.implicitHeight
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: elapsedText
                                 anchors.left: parent.left
                                 text: quranService && quranService.player ? Model.formatTime(quranService.player.position) : "0:00"
@@ -754,6 +759,7 @@ BarWidget {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.right: parent.right
                                 text: quranService && quranService.player ? Model.formatTime(quranService.player.duration) : "0:00"
                                 color: root.mutedC
@@ -823,6 +829,7 @@ BarWidget {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: quranService && quranService.isPlaying ? "󰏤" : "󰐊"
                                 color: root.fg
@@ -936,6 +943,7 @@ BarWidget {
                             spacing: Style.space(6)
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: root.tr("browse")
                                 color: root.mutedC
                                 font.family: root.barFontFamily
@@ -945,6 +953,7 @@ BarWidget {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 text: root.browseExpanded ? "" : ""
                                 color: root.mutedC
                                 font.family: root.barFontFamily
@@ -993,10 +1002,10 @@ BarWidget {
                                 visible: quranService && (quranService.errorMessage !== "" || quranService.recitersLoading || quranService.installingEngine)
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     visible: quranService && quranService.errorMessage !== ""
                                     text: quranService ? quranService.errorMessage : ""
-                                    textFormat: Text.PlainText
                                     color: root.barUrgent
                                     font.family: root.barFontFamily
                                     font.pixelSize: Style.font.bodySmall
@@ -1024,20 +1033,20 @@ BarWidget {
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     visible: quranService && quranService.installingEngine
                                     text: root.tr("installingEngine")
-                                    textFormat: Text.PlainText
                                     color: root.mutedC
                                     font.family: root.barFontFamily
                                     font.pixelSize: Style.font.caption
                                 }
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     width: parent.width
                                     visible: quranService && quranService.recitersLoading
                                     text: root.tr("loadingReciters")
-                                    textFormat: Text.PlainText
                                     color: root.mutedC
                                     font.family: root.barFontFamily
                                     font.pixelSize: Style.font.caption
@@ -1182,6 +1191,7 @@ BarWidget {
                                             spacing: Style.space(5)
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: findAyahBtn.isSearching ? "󰑐" : "✨"
                                                 color: root.accentC
                                                 font.family: root.barFontFamily
@@ -1190,6 +1200,7 @@ BarWidget {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: findAyahBtn.isSearching ? "Searching..." : "Ask / Play"
                                                 color: root.accentC
                                                 font.family: root.barFontFamily
@@ -1235,6 +1246,7 @@ BarWidget {
                                             spacing: Style.space(6)
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: syncQuranBtn.isSyncing ? "󰑐" : "󰓦"
                                                 color: root.accentC
                                                 font.family: root.barFontFamily
@@ -1243,6 +1255,7 @@ BarWidget {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: syncQuranBtn.statusText !== "" ? syncQuranBtn.statusText : (syncQuranBtn.isSyncing ? "Syncing..." : "Sync Quran.com")
                                                 color: root.accentC
                                                 font.family: root.barFontFamily
@@ -1293,6 +1306,7 @@ BarWidget {
                                         borderSpec: Border.flat(Util.alpha(root.accentC, 0.35), 1)
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             id: qjText
                                             anchors.centerIn: parent
                                             text: modelData.label
@@ -1371,10 +1385,10 @@ BarWidget {
                                     spacing: Style.space(4)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         visible: !!modelData.summary
                                         text: "Local summary · " + (modelData.summary || "")
-                                        textFormat: Text.PlainText
                                         wrapMode: Text.WordWrap
                                         font.family: root.barFontFamily
                                         font.pixelSize: Style.font.bodySmall
@@ -1386,6 +1400,7 @@ BarWidget {
                                         spacing: Style.space(6)
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: "󰐊 " + (modelData.surah_name || ("Surah " + modelData.surah)) + (modelData.surah_arabic ? (" · " + modelData.surah_arabic) : "")
                                             color: semDelegate.hoveredCursor ? root.accentC : root.fg
                                             font.family: root.barFontFamily
@@ -1402,6 +1417,7 @@ BarWidget {
                                             anchors.verticalCenter: parent.verticalCenter
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: semAyahBadge
                                                 anchors.centerIn: parent
                                                 text: "Ayah " + (modelData.ayah_key || (modelData.surah + ":" + modelData.ayah))
@@ -1413,6 +1429,7 @@ BarWidget {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             visible: Boolean(modelData.timestamp_ms)
                                             text: "· " + Model.formatTime(modelData.timestamp_ms || 0)
                                             color: root.mutedC
@@ -1423,10 +1440,10 @@ BarWidget {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         visible: Boolean(modelData.arabic)
                                         text: modelData.arabic || ""
-                                        textFormat: Text.PlainText
                                         color: root.fg
                                         font.family: indo.status === FontLoader.Ready ? indo.name : root.barFontFamily
                                         font.pixelSize: Style.space(23)
@@ -1437,10 +1454,10 @@ BarWidget {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         visible: Boolean(modelData.translation)
                                         text: modelData.translation || ""
-                                        textFormat: Text.PlainText
                                         color: root.mutedC
                                         font.family: root.barFontFamily
                                         font.pixelSize: Style.font.caption
@@ -1525,6 +1542,7 @@ BarWidget {
                                     spacing: Style.space(10)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: root.activeTab === "surah" ? (selected ? "󰕾" : (surah.number + "")) : (selected ? "󰐊" : "󰐍")
                                         color: selected ? root.accentC : root.mutedC
                                         font.family: root.barFontFamily
@@ -1540,6 +1558,7 @@ BarWidget {
                                         anchors.verticalCenter: parent.verticalCenter
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: root.activeTab === "surah" ? Model.surahListLabel(surah, root.lang()) : Model.reciterDisplayLabel(reciter, root.lang())
                                             color: rowDelegate.rowTitle
                                             font.family: root.barFontFamily
@@ -1550,6 +1569,7 @@ BarWidget {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: root.activeTab === "surah" && surah ? (surah.transliteration + " · " + surah.type) : (reciter && reciter.name !== "" ? reciter.name : "")
                                             color: rowDelegate.rowSubtitle
                                             font.family: root.barFontFamily
@@ -1581,6 +1601,7 @@ BarWidget {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             visible: !isDownloading
                                             text: root.activeTab === "surah" ? (surahDownloaded ? "󰗠" : "󰇚") : (fullDownloaded ? "󰗠" : "󰇚")
@@ -1698,6 +1719,7 @@ BarWidget {
                                     color: Util.alpha(root.accentC, 0.15)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.centerIn: parent
                                         text: modelData.icon
                                         font.pixelSize: Style.space(16)
@@ -1715,6 +1737,7 @@ BarWidget {
                                     color: Util.alpha(root.accentC, 0.2)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         id: qcomBadgeText
                                         anchors.centerIn: parent
                                         text: modelData.badge + " ↗"
@@ -1734,6 +1757,7 @@ BarWidget {
                                     spacing: Style.space(3)
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         text: modelData.title
                                         color: qcomDelegate.hoveredCursor ? root.accentC : root.fg
@@ -1744,6 +1768,7 @@ BarWidget {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         text: modelData.desc
                                         color: root.mutedC
@@ -1836,6 +1861,7 @@ BarWidget {
                                             spacing: Style.space(4)
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: "󰐊"
                                                 color: root.accentC
                                                 font.pixelSize: Style.space(11)
@@ -1843,6 +1869,7 @@ BarWidget {
                                             }
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: "Pick Up"
                                                 color: root.accentC
                                                 font.family: root.barFontFamily
@@ -1879,6 +1906,7 @@ BarWidget {
                                         borderSpec: bmRemoveMouse.containsMouse ? Border.flat(root.barUrgent, 1) : Border.none()
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             text: "󰆴"
                                             color: bmRemoveMouse.containsMouse ? root.barUrgent : root.mutedC
@@ -1925,6 +1953,7 @@ BarWidget {
                                         spacing: Style.space(6)
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             text: (modelData.surahName || ("Surah " + modelData.surah)) + (modelData.surahArabic ? (" · " + modelData.surahArabic) : "")
                                             color: bmDelegate.hoveredCursor ? root.accentC : root.fg
                                             font.family: root.barFontFamily
@@ -1942,6 +1971,7 @@ BarWidget {
                                             anchors.verticalCenter: parent.verticalCenter
 
                                             Text {
+                                                textFormat: Text.PlainText
                                                 id: ayahTag
                                                 anchors.centerIn: parent
                                                 text: "Ayah " + (modelData.ayah || 1)
@@ -1954,6 +1984,7 @@ BarWidget {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         visible: Boolean(modelData.arabicText)
                                         text: modelData.arabicText || ""
@@ -1965,6 +1996,7 @@ BarWidget {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         visible: Boolean(modelData.translation)
                                         text: modelData.translation || ""
@@ -1976,6 +2008,7 @@ BarWidget {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: parent.width
                                         text: (modelData.reciter || "Mishary Alafasi") + " · " + (modelData.timestamp_ms ? Model.formatTime(modelData.timestamp_ms) : "0:00") + (modelData.juz ? (" · Juz " + modelData.juz) : "")
                                         color: root.mutedC
@@ -1987,7 +2020,7 @@ BarWidget {
 
                                 PanelToolTip {
                                     visible: bmMouse.containsMouse && !bmPickupMouse.containsMouse && !bmRemoveMouse.containsMouse
-                                    text: (modelData.surahName || ("Surah " + modelData.surah)) + " (Ayah " + (modelData.ayah || 1) + ") · " + (modelData.reciter || "") + " · " + (modelData.timestamp_ms ? Model.formatTime(modelData.timestamp_ms) : "0:00") + (modelData.juz ? (" · Juz " + modelData.juz + " · Page " + modelData.page) : "")
+                                    text: (modelData.surahName || ("Surah " + modelData.surah)) + " (Ayah " + (modelData.ayah || 1) + ") · " + (Model.plainLabel(modelData.reciter)) + " · " + (modelData.timestamp_ms ? Model.formatTime(modelData.timestamp_ms) : "0:00") + (modelData.juz ? (" · Juz " + modelData.juz + " · Page " + modelData.page) : "")
                                     fontFamily: root.barFontFamily
                                 }
                             }
@@ -2002,12 +2035,14 @@ BarWidget {
                             bottomPadding: Style.space(20)
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "🔖"
                                 font.pixelSize: Style.space(28)
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "No Bookmarks Yet"
                                 color: root.fg
@@ -2017,6 +2052,7 @@ BarWidget {
                             }
 
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width - Style.space(40)
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "Click the 🔖 Bookmark button above while listening to save your spot in the Quran."
@@ -2031,6 +2067,7 @@ BarWidget {
                         // Empty state is outside the virtualized list so it
                         // does not become a delegate or affect scrolling.
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             visible: (root.activeTab === "surah" || root.activeTab === "reciter" || (root.activeTab === "bookmarks" && quranService && quranService.bookmarks && quranService.bookmarks.length > 0)) && root.currentFiltered().length === 0 && !(quranService && quranService.searchingQuran)
                             text: root.trArgs("noResults", [root.activeTab === "surah" ? root.surahQuery : (root.activeTab === "reciter" ? root.reciterQuery : root.bookmarkQuery)])
@@ -2065,6 +2102,7 @@ BarWidget {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         text: root.tr("settings")
                         color: root.fg
                         font.family: root.barFontFamily
@@ -2079,6 +2117,7 @@ BarWidget {
                     spacing: Style.space(6)
 
                     Text {
+                        textFormat: Text.PlainText
                         text: root.tr("language")
                         color: root.mutedC
                         font.family: root.barFontFamily
@@ -2109,6 +2148,7 @@ BarWidget {
                     borderSpec: Border.flat(root.barUrgent, 1)
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.leftMargin: Style.space(12)
                         anchors.verticalCenter: parent.verticalCenter
@@ -2119,6 +2159,7 @@ BarWidget {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: parent.left
                         anchors.leftMargin: Style.space(36)
                         anchors.verticalCenter: parent.verticalCenter
@@ -2129,6 +2170,7 @@ BarWidget {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.rightMargin: Style.space(12)
                         anchors.verticalCenter: parent.verticalCenter
@@ -2179,6 +2221,7 @@ BarWidget {
                     borderSpec: Border.controlSpec("normal", root.fg, root.accentC)
 
                     Text {
+                        textFormat: Text.PlainText
                         anchors.centerIn: parent
                         text: root.iconGlyph
                         color: root.fg
@@ -2193,6 +2236,7 @@ BarWidget {
                     anchors.verticalCenter: parent.verticalCenter
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: root.tr("download")
                         color: root.fg
@@ -2202,6 +2246,7 @@ BarWidget {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         text: root.pendingDownloadReciter ? Model.reciterDisplayLabel(root.pendingDownloadReciter, root.lang()) : ""
                         color: root.accentC
@@ -2213,6 +2258,7 @@ BarWidget {
             }
 
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 text: {
                     if (!quranService)
@@ -2249,6 +2295,7 @@ BarWidget {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: quranService ? (quranService.downloadDone + " / " + quranService.downloadTotal) : ""
                     color: root.fg

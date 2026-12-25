@@ -341,6 +341,10 @@ ok("sleep cancels", M.nextPreset(M.SLEEP_MINUTES, 60) === 0);
 ok("sleep rounds up", M.sleepRemaining(1501, 500) === 2);
 ok("sleep expires after wake", M.sleepRemaining(500, 1501) === 0);
 
+ok("catalog labels remain literal", M.reciterDisplayLabel({englishName:"<Name>"}, "en") === "‹Name›");
+const barSource = fs.readFileSync(path.join(__dirname, "..", "BarWidget.qml"), "utf8");
+ok("bar labels explicitly use plain text", !/^ *Text \{\n(?! *textFormat: Text\.PlainText)/m.test(barSource));
+
 const request = q => M.playbackRequest(q, M.parseSurahs(SURAHS), 36);
 ok("command: alias", request("Play Surah Yaseen").surah === 36);
 ok("command: named surah and ayat", request("play al baqarah ayat 255").ayah === 255);

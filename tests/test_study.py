@@ -88,13 +88,32 @@ class StudyTest(unittest.TestCase):
             self.assertEqual(row["provider"], "https://quran.idiaz.io/mcp")
             self.assertEqual(row["arabicSource"]["source"], "sample")
             self.assertEqual(
-                [v["text"] for v in row["editions"]], ["ur", "jawadi", "en"]
+                [v["text"] for v in row["editions"]], ["en", "ur", "jawadi"]
             )
 
     def test_wrong_reference(self):
         with patch.object(study, "Client") as client:
             client.return_value.tool.side_effect = self.response
             self.assertEqual(study.study("1:1")["results"], [])
+
+    def test_english_namoona(self):
+        for payload in [
+            dict(content="urdu\n\n---\n\ncommentary"),
+            dict(content_ur="urdu", content_en="commentary"),
+        ]:
+            with patch.object(
+                study,
+                "optional",
+                return_value={"verse_key": "2:45", "tafseer_e_namoona": payload},
+            ):
+                row = study.enrich(
+                    dict(self.row, english="primary\n[Shakir]: alternate")
+                )
+                study.detail(None, row, {}, "tafsir", 0)
+                self.assertEqual(row["editions"][0]["id"], "namoona-en")
+                self.assertEqual(row["editions"][0]["text"], "primary")
+                self.assertEqual(row["sections"][0]["text"], "commentary")
+                self.assertEqual(row["sections"][1]["text"], "urdu")
 
     def test_invalid(self):
         with self.assertRaises(ValueError):

@@ -32,7 +32,7 @@ Item {
     property string reciterId: Model.DEFAULT_RECITER
     property int surahNumber: 1
     property string playbackMode: Model.MODE_SINGLE
-    property string mcpEdition: "balagh"
+    property string mcpReaderEdition: "namoona-en"
     property int resumePosition: 0
     // Last meaningful playback position. Only updated while media is loaded and
     // not at EOF (Playing/Paused equivalents, explicit seeks, periodic saves) so
@@ -1430,7 +1430,7 @@ Item {
             reciterId: root.reciterId,
             surahNumber: root.surahNumber,
             playbackMode: root.playbackMode,
-            mcpEdition: root.mcpEdition,
+            mcpReaderEdition: root.mcpReaderEdition,
             position: root.exactAyah ? 0 : root.savedPosition,
             wasPlaying: root.isPlaying,
             cacheLimitMb: root.cacheLimitMb,
@@ -1755,8 +1755,8 @@ Item {
         else
             root.language = Model.DEFAULT_LANGUAGE;
 
-        if (typeof data.mcpEdition === "string")
-            root.mcpEdition = data.mcpEdition;
+        if (typeof data.mcpReaderEdition === "string")
+            root.mcpReaderEdition = data.mcpReaderEdition;
         if (Model.MODES.indexOf(data.playbackMode) !== -1)
             root.playbackMode = data.playbackMode;
         else

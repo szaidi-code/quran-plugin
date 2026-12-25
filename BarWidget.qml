@@ -1387,7 +1387,7 @@ BarWidget {
                                 readonly property var passage: modelData
                                 readonly property var editions: passage.editions || []
                                 readonly property int selectedEdition: Math.max(0, editions.findIndex(function(entry) {
-                                    return root.quranService && entry.id === root.quranService.mcpEdition;
+                                    return root.quranService && entry.id === root.quranService.mcpReaderEdition;
                                 }))
                                 readonly property var edition: editions[selectedEdition] || null
                                 required property var modelData
@@ -1499,16 +1499,23 @@ BarWidget {
                                             var entries = semDelegate.editions;
                                             if (!root.quranService || !entries.length)
                                                 return;
-                                            root.quranService.mcpEdition = entries[(semDelegate.selectedEdition + 1) % entries.length].id;
+                                            root.quranService.mcpReaderEdition = entries[(semDelegate.selectedEdition + 1) % entries.length].id;
                                             root.quranService.saveState();
                                         }
+                                    }
+                                    Text {
+                                        textFormat: Text.PlainText
+                                        visible: !!semDelegate.edition && semDelegate.edition.id === "namoona-en"
+                                        text: "Abdullah Yusuf Ali · Namoona reader"
+                                        font.pixelSize: Style.font.caption
+                                        color: root.mutedC
                                     }
                                     Text {
                                         textFormat: Text.PlainText
                                         width: parent.width
                                         visible: !!semDelegate.edition
                                         text: semDelegate.edition ? semDelegate.edition.text : ""
-                                        horizontalAlignment: semDelegate.edition && semDelegate.edition.id !== "english" ? Text.AlignRight : Text.AlignLeft
+                                        horizontalAlignment: semDelegate.edition && ["namoona-en","shakir"].indexOf(semDelegate.edition.id) < 0 ? Text.AlignRight : Text.AlignLeft
                                         color: root.mutedC
                                         font.family: root.barFontFamily
                                         font.pixelSize: Style.font.body
@@ -1563,7 +1570,7 @@ BarWidget {
                                             required property var modelData
                                             width: semCol.width
                                             spacing: Style.space(5)
-                                            property bool expanded: modelData.kind === "word" || modelData.kind === "related"
+                                            property bool expanded: modelData.kind === "word" || modelData.kind === "related" || modelData.title === "Tafseer-e-Namoona · English"
                                             Text {
                                                 textFormat: Text.PlainText
                                                 width: parent.width

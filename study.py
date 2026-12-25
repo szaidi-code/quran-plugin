@@ -116,12 +116,22 @@ def editions(row):
     # Both search_verses and fetch_translation supply verbatim editions,
     # but their Urdu field names differ.
     result = []
+    reader = row.get("namoona_english") or {}
+    # Older MCP releases store the two reader translations in one string.
+    primary, _, alternative = (row.get("english") or "").partition("\n[Shakir]: ")
+    english = reader.get("translation") or primary
+    if english:
+        result.append(
+            dict(id="namoona-en", title="Tafseer-e-Namoona · English", text=english)
+        )
+    shakir = reader.get("alternative_shakir") or alternative
+    if shakir:
+        result.append(dict(id="shakir", title="M. H. Shakir", text=shakir))
     for field, title in [
         ("balagh", "Balagh ul Quran"),
-        ("namoona", "Tafseer-e-Namoona"),
+        ("namoona", "Tafseer-e-Namoona · Urdu"),
         ("jawadi", "Jawadi"),
         ("anwar", "Anwar-ul-Najaf"),
-        ("english", "Yusuf Ali & Shakir"),
     ]:
         text = row.get("translation_" + field) or row.get(field)
         if isinstance(text, str) and text.strip():
@@ -144,7 +154,8 @@ def enrich(row):
         provider=BASE,
         editions=editions(row),
         arabicSource=row.get("arabicSource") or {},
-        translation=row.get("english") or "",
+        translation=(row.get("namoona_english") or {}).get("translation")
+        or (row.get("english") or "").partition("\n[Shakir]: ")[0],
         sections=[],
         related=[],
     )
@@ -174,21 +185,29 @@ def detail(c, row, nonce, mode, position):
             row["arabicSource"] = data.get("sources", {}).get("arabic", {})
         if not row["editions"]:
             row["editions"] = editions(data)
-        for field, title in [
-            ("tafseer_al_kauthar", "Al-Kauthar"),
-            ("tafseer_e_namoona", "Tafseer-e-Namoona"),
-        ]:
-            entry = data.get(field) or {}
-            if not isinstance(entry, dict):
-                continue
-            title += " · " + (entry.get("author") or "Urdu")
-            add("tafsir", title, entry.get("content"), entry.get("source_url"))
-            add(
-                "tafsir",
-                title + " · Notes",
-                entry.get("footnotes"),
-                entry.get("source_url"),
-            )
+        n = data.get("tafseer_e_namoona") or {}
+        source = n.get("source_url")
+        en, ur = n.get("content_en"), n.get("content_ur")
+        if en is None and ur is None:
+            # v1.4 retains a grouped-verse notice ahead of the Urdu section.
+            content = n.get("content") or ""
+            prefix = ""
+            if content.startswith("[Grouped commentary under "):
+                heading, _, content = content.partition("\n\n")
+                prefix = heading + "\n\n"
+            ur, sep, en = content.partition("\n\n---\n\n")
+            if not sep and not re.search(r"[\u0600-\u06ff]", content):
+                ur, en = "", content
+            if en:
+                en = prefix + en
+            if ur:
+                ur = prefix + ur
+        add("tafsir", "Tafseer-e-Namoona · English", en, source)
+        add("tafsir", "Tafseer-e-Namoona · Urdu", ur, source)
+        k = data.get("tafseer_al_kauthar") or {}
+        title = "Al-Kauthar · " + (k.get("author") or "Urdu")
+        add("tafsir", title, k.get("content"), k.get("source_url"))
+        add("tafsir", title + " · Notes", k.get("footnotes"), k.get("source_url"))
         for field, title in [
             ("jawadi", "Jawadi"),
             ("anwar", "Anwar-ul-Najaf"),

@@ -10,7 +10,7 @@ An elegant, feature-rich Quran recitation player and reader companion for the Om
 
 ## Bookmark translations
 
-Picking up a saved ayah opens its study view and plays the recording. The widget asks quran.idiaz.io/mcp for all available translations. Click the translation name to cycle through editions. Your preference is saved locally. Balagh ul Quran is selected initially when available. The Arabic source credit identifies the original text supplied by the server.
+Picking up a saved ayah opens its study view and plays the recording. The widget asks quran.idiaz.io/mcp for all available translations. Click the translation name to cycle through editions. Your preference is saved locally. Tafseer-e-Namoona English is selected initially when available. The Namoona reader credits Abdullah Yusuf Ali for its primary English verse text. The English commentary by Ayatollah Naser Makarem Shirazi opens separately below the verse. The client supports both the original bilingual MCP response and separate language fields. The Arabic source credit identifies the original text supplied by the server.
 
 ## Integrated study in 1.5
 

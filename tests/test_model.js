@@ -335,5 +335,11 @@ ok("reciter: no match", rids("xyz").length === 0);
 ok("reciter: prefix ranks before substring", rids("ma")[0] === "mp3quran_9");
 ok("reciter: indexOfReciter", M.indexOfReciter(RECITERS, "ar.alafasy") === 1 && M.indexOfReciter(RECITERS, "nope") === -1);
 
+ok("rate wraps", M.nextPreset(M.PLAYBACK_RATES, 0.75) === 1);
+ok("sleep starts", M.nextPreset(M.SLEEP_MINUTES, 0) === 15);
+ok("sleep cancels", M.nextPreset(M.SLEEP_MINUTES, 60) === 0);
+ok("sleep rounds up", M.sleepRemaining(1501, 500) === 2);
+ok("sleep expires after wake", M.sleepRemaining(500, 1501) === 0);
+
 console.log("\nmodel.js: " + pass + " passed, " + fail + " failed");
 process.exit(fail === 0 ? 0 : 1);

@@ -405,7 +405,39 @@ Item {
         root.errorMessage = "";
     }
 
+    property real playbackRate: 1
+    property int sleepMinutes: 0
+    property double sleepDeadline: 0
+    property int sleepSeconds: 0
+
+    function cycleRate() {
+        playbackRate = Model.nextPreset(Model.PLAYBACK_RATES, playbackRate);
+        if (root.hasMedia)
+            root._mpvCommand(["set_property", "speed", playbackRate]);
+    }
+
+    function cycleSleep() {
+        sleepMinutes = Model.nextPreset(Model.SLEEP_MINUTES, sleepMinutes);
+        sleepDeadline = Date.now() + sleepMinutes * 60000;
+        sleepSeconds = sleepMinutes * 60;
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.sleepMinutes > 0
+        onTriggered: {
+            root.sleepSeconds = Model.sleepRemaining(root.sleepDeadline, Date.now());
+            if (root.sleepSeconds === 0) {
+                root.sleepMinutes = 0;
+                if (root.hasMedia)
+                    root._mpvCommand(["set_property", "pause", true]);
+            }
+        }
+    }
+
     function onMpvFileLoaded() {
+        root._mpvCommand(["set_property", "speed", root.playbackRate]);
         var t = root.resumeLoadTarget;
         if (t && t.positionMs > 0) {
             root.resumeLoadTarget = null;

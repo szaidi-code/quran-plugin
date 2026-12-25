@@ -8,6 +8,12 @@ An elegant, feature-rich Quran recitation player and reader companion for the Om
 
 ---
 
+## Playback controls in 1.3
+
+Below the transport controls, click the speed to cycle through 1×, 1.25×, 1.5× and 0.75×. Click **Sleep** to set 15, 30, 45 or 60 minutes. One more click cancels it. The timer uses elapsed wall time, including pauses, and pauses playback without clearing your position. Both settings last for the current service session. The timer runs even when the popup is closed.
+
+The QML release continues to use the unchanged, checksum-pinned v1.2.0 Go binaries.
+
 ## Highlights & New Features
 
 * **Spacious & Modern UI**: Roomy 440px layout designed to integrate seamlessly with Omarchy's system theme and typography.

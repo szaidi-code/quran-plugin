@@ -3,16 +3,17 @@ import Quickshell
 import Quickshell.Io
 import qs.Ui
 import qs.Commons
+import qs.Commons as Commons
 import "Model.js" as Model
 
 BarWidget {
     id: root
     moduleName: "szaidi.quran"
 
-    property var quranService: bar && bar.shell ? bar.shell.firstPartyServiceFor("szaidi.quran") : null
+    property var quranService: bar && bar.shell ? bar.shell.serviceFor("szaidi.quran") : null
 
     // The service registers after this widget may instantiate (plugin load
-    // order). firstPartyServiceFor is a plain object lookup with no change
+    // order). serviceFor is a plain object lookup with no change
     // signal, so keep polling until it lands; the binding also catches later
     // updates once the service is present.
     Timer {
@@ -21,7 +22,7 @@ BarWidget {
         running: !root.quranService
         onTriggered: {
             if (bar && bar.shell) {
-                var svc = bar.shell.firstPartyServiceFor("szaidi.quran");
+                var svc = bar.shell.serviceFor("szaidi.quran");
                 if (svc)
                     root.quranService = svc;
             }
@@ -57,12 +58,12 @@ BarWidget {
     readonly property string iconGlyph: ""
 
     readonly property string barFontFamily: (root.bar && root.bar.fontFamily) ? root.bar.fontFamily : Style.font.family
-    readonly property color barUrgent: (root.bar && root.bar.urgent) ? root.bar.urgent : Color.urgent
+    readonly property color barUrgent: (root.bar && root.bar.urgent) ? root.bar.urgent : Commons.Color.urgent
 
     // Popup theme roles (bound to the shell Color singleton, never hex).
-    readonly property color fg: Color.popups.text
-    readonly property color accentC: Color.accent
-    readonly property color mutedC: Color.muted
+    readonly property color fg: Commons.Color.popups.text
+    readonly property color accentC: Commons.Color.accent
+    readonly property color mutedC: Commons.Color.muted
 
     property bool popupOpen: false
     property string activeTab: "surah" // "surah" | "reciter" | "qurancom" | "bookmarks"
@@ -475,13 +476,13 @@ BarWidget {
                 anchors.fill: parent
                 QuranIcon {
                     anchors.centerIn: parent
-                    iconSize: button.opticalSize
+                    iconSize: root.vertical && root.barSize > 0 ? Math.min(button.opticalSize, root.barSize) : button.opticalSize
                     color: button.active && button.useActiveColor ? button.activeColor : button.foreground
                 }
             }
         }
         tooltipText: quranService && quranService.hasMedia ? (quranService.surahLabel(quranService.surahNumber) + " — " + quranService.reciterLabel()) : root.tr("tooltip")
-        active: root.popupOpen || (quranService ? !!quranService.playing : false)
+        active: root.popupOpen || (quranService ? !!quranService.isPlaying : false)
         onPressed: function (b) {
             if (b === Qt.RightButton || b === Qt.MiddleButton) {
                 if (quranService)
@@ -870,6 +871,24 @@ BarWidget {
                         }
                     }
 
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: Style.space(10)
+                        height: Style.space(40)
+                        enabled: !!root.quranService
+                        Button {
+                            text: (root.quranService ? root.quranService.playbackRate : 1) + "×"
+                            tooltipText: "Playback speed"
+                            onClicked: root.quranService.cycleRate()
+                        }
+                        Button {
+                            text: root.quranService && root.quranService.sleepSeconds > 0
+                                ? "Sleep · " + Model.formatTime(root.quranService.sleepSeconds * 1000) : "Sleep · Off"
+                            tooltipText: "Pause after 15, 30, 45 or 60 minutes, or turn off"
+                            onClicked: root.quranService.cycleSleep()
+                        }
+                    }
 
                     Item {
                         width: 1

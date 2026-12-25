@@ -1068,3 +1068,13 @@ function estimateAyah(totalVerses, posMs, durMs) {
   return Math.max(1, Math.min(Math.floor(frac * totalVerses) + 1, totalVerses))
 }
 
+
+// Shared with the native menu bar player. Zero cancels the wall-clock timer.
+var PLAYBACK_RATES = [1, 1.25, 1.5, 0.75]
+var SLEEP_MINUTES = [0, 15, 30, 45, 60]
+function nextPreset(values, current) {
+  return values[(values.indexOf(current) + 1) % values.length]
+}
+function sleepRemaining(deadline, now) {
+  return Math.max(0, Math.ceil((deadline - now) / 1000))
+}

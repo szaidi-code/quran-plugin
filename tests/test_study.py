@@ -9,32 +9,83 @@ import study
 
 class StudyTest(unittest.TestCase):
     def setUp(self):
-        self.row = dict(verse_key='2:45', arabic='a', english='Seek help through patience.')
+        self.row = dict(
+            verse_key="2:45", arabic="a", english="Seek help through patience."
+        )
 
-    def test_reference(self):
-        with patch.object(study, 'Client') as client, patch.object(study, 'get', return_value=b'{"verse":{"verse_key":"2:45","text_indopak":"b"}}'):
-            client.return_value.tool.return_value = {'verses':[self.row]}
-            row = study.study('2:45')['results'][0]
-            self.assertEqual((row['surah'],row['ayah'],row['arabic']),(2,45,'b'))
-            client.return_value.tool.assert_called_once_with('fetch_translation',surah=2,ayah=45,edition='en.yusufali-shakir')
+    def response(self, name, **args):
+        if name == "fetch_grounding_rules":
+            return {"grounding_nonce": "sample"}
+        if name in ("fetch_tafsir", "fetch_translation"):
+            self.assertEqual(args.get("grounding_nonce"), "sample")
+        return {
+            "fetch_translation": {"verses": [self.row]},
+            "fetch_tafsir": dict(
+                verse_key="2:45",
+                tafseer_al_kauthar={"content": "Sample"},
+                translation_jawadi="Test",
+            ),
+            "fetch_word_morphology": {
+                "words": [
+                    dict(
+                        position=2,
+                        text_uthmani="word",
+                        translation="sample",
+                        root="root",
+                    )
+                ]
+            },
+            "fetch_word_concordance": {"results": [{"ayah_key": "2:153"}]},
+            "interactive_study": {"page_number": 7, "verses": [{"ayah_key": "2:46"}]},
+            "fetch_quran_metadata": {
+                "ayah": {"ayah_key": "2:45", "ayah_key_start": "2:45"}
+            },
+            "search_verses": {"matches": [self.row]},
+        }.get(name, {})
 
-    def test_fallback(self):
-        with patch.object(study,'get',side_effect=OSError()):
-            self.assertEqual(study.enrich(self.row)['arabic'],'a')
+    def test_integrations(self):
+        with patch.object(study, "Client") as client, patch.object(
+            study, "get", side_effect=AssertionError("unexpected external lookup")
+        ):
+            client.return_value.tool.side_effect = self.response
+            for q, mode in [
+                ("2:45", "tafsir"),
+                ("patience", "tafsir"),
+                ("Urdu 2:45", "urdu"),
+                ("Word 2 in 2:45", "words"),
+                ("Page 7", "page"),
+            ]:
+                row = study.study(q, generate=False)["results"][0]
+                self.assertEqual(
+                    (row["surah"], row["ayah"], row["arabic"], row["mode"]),
+                    (2, 45, "a", mode),
+                )
+                self.assertEqual(row["sections"][0]["text"], "Sample")
+                if mode == "words":
+                    self.assertEqual(row["related"], ["2:153"])
+                if mode == "page":
+                    self.assertEqual(row["related"], ["2:46"])
+
+    def test_wrong_reference(self):
+        with patch.object(study, "Client") as client:
+            client.return_value.tool.side_effect = self.response
+            self.assertEqual(study.study("1:1")["results"], [])
 
     def test_invalid(self):
         with self.assertRaises(ValueError):
-            study.enrich({'verse_key':'2:45/other'})
+            study.enrich({"verse_key": "2:45/other"})
 
     def test_summary(self):
-        with patch.dict(study.os.environ,{'QURAN_OLLAMA_MODEL':'local'}), patch.object(study.http,'urlopen') as post:
-            result=post.return_value.__enter__.return_value
-            result.read.return_value=b'{"response":"Answer [2:45]"}'
-            rows=[dict(ayah_key='2:45',translation='Sample')]
-            self.assertEqual(study.summary('question',rows),'Answer [2:45]')
-            result.read.return_value=b'{"response":"Answer [3:7]"}'
-            self.assertEqual(study.summary('question',rows),'')
+        with patch.dict(
+            study.os.environ, {"QURAN_OLLAMA_MODEL": "local"}
+        ), patch.object(study.http, "urlopen") as post:
+            result = post.return_value.__enter__.return_value
+            result.read.return_value = b'{"response":"Answer [2:45]"}'
+            rows = [dict(ayah_key="2:45", translation="Sample")]
+            self.assertEqual(study.summary("question", rows), "Answer [2:45]")
+            result.read.return_value = b'{"response":"Answer [3:7]"}'
+            self.assertEqual(study.summary("question", rows), "")
 
 
-if __name__=='__main__':
+if __name__ == "__main__":
     unittest.main()

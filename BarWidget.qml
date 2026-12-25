@@ -122,12 +122,12 @@ BarWidget {
 
         return [
             {
-                id: "quran_ai_study",
-                title: "Study " + sName + " (" + sNum + ":" + curAyah + ") on Quran.ai",
-                desc: "Interactive Mushaf reader, AI study & grounded sources",
+                id: "idiaz_study",
+                title: "Study " + sName + " (" + sNum + ":" + curAyah + ")",
+                desc: "Read the current ayah and explore the surrounding page",
                 icon: "✨",
-                badge: "Quran.ai",
-                url: "https://quran.ai"
+                badge: "Quran MCP",
+                query: "Page " + sNum + ":" + curAyah
             },
             {
                 id: "read_ayah",
@@ -140,10 +140,10 @@ BarWidget {
             {
                 id: "tafsir",
                 title: "Tafsir & Commentary",
-                desc: "Ibn Kathir, Sa'di & Maarif-ul-Quran for " + sName,
+                desc: "Al-Kauthar and Tafseer-e-Namoona for " + sName,
                 icon: "📜",
                 badge: "Tafsir",
-                url: "https://quran.com/" + sNum + "/" + curAyah + "/tafsirs"
+                query: "Tafsir " + sNum + ":" + curAyah
             },
             {
                 id: "word_by_word",
@@ -151,7 +151,15 @@ BarWidget {
                 desc: "Grammar, root words & morphology for each ayah",
                 icon: "🔍",
                 badge: "Grammar",
-                url: "https://quran.com/" + sNum + "?translations=131"
+                query: "Words " + sNum + ":" + curAyah
+            },
+            {
+                id: "urdu",
+                title: "Urdu translations",
+                desc: "Jawadi, Anwar-ul-Najaf, Balagh and Namoona",
+                icon: "📚",
+                badge: "Urdu",
+                query: "Urdu " + sNum + ":" + curAyah
             },
             {
                 id: "mushaf_page",
@@ -268,6 +276,24 @@ BarWidget {
         }
     }
 
+    function showStudy(query) {
+        if (!root.quranService)
+            return;
+        root.activeTab = "surah";
+        root.browseExpanded = true;
+        searchField.text = query;
+        root.surahQuery = query;
+        root.listCursor = 0;
+        root.quranService.searchQuran(query);
+    }
+
+    function openResource(item) {
+        if (item.query)
+            root.showStudy(item.query);
+        else if (item.url)
+            Qt.openUrlExternally(item.url);
+    }
+
     function showQuranCom() {
         root.settingsOpen = false;
         root.browseExpanded = true;
@@ -309,7 +335,7 @@ BarWidget {
         }
 
         // Open the surah tab with a search query (surah name, number, 2:255,
-        // juz 30, page 293, or a topic resolved through Quran.ai).
+        // juz 30, page 293, or a topic resolved through Quran MCP).
         function search(query: string): string {
             if (!quranService)
                 return "service unavailable";
@@ -449,7 +475,7 @@ BarWidget {
         } else if (root.activeTab === "qurancom") {
             var item = root.quranComMenuItems[root.listCursor];
             if (item)
-                Qt.openUrlExternally(item.url);
+                root.openResource(item);
         } else if (root.activeTab === "bookmarks") {
             var bms = root.currentFiltered();
             var bm = bms[root.listCursor];
@@ -1284,7 +1310,7 @@ BarWidget {
                                     }
                                 }
 
-                                // Quick Jump by Juz / Page / Passage (mcp.quran.ai fetch_quran_metadata)
+                                // Quick Jump by Juz / Page / Passage (quran.idiaz.io/mcp fetch_quran_metadata)
                                 ListView {
                                     id: quickJumpListView
                                     visible: root.activeTab === "surah" && root.surahQuery.trim() === ""
@@ -1338,7 +1364,7 @@ BarWidget {
                             }
                         }
 
-                        // Semantic Ayah Search Results from mcp.quran.ai
+                        // Semantic Ayah Search Results from quran.idiaz.io/mcp
                         ListView {
                             id: semanticListView
                             visible: root.activeTab === "surah" && root.surahQuery.trim() !== "" && root.semanticResults.length > 0
@@ -1352,6 +1378,7 @@ BarWidget {
 
                             delegate: BorderSurface {
                                 id: semDelegate
+                                readonly property var passage: modelData
                                 required property var modelData
                                 required property int index
 
@@ -1464,6 +1491,81 @@ BarWidget {
                                         wrapMode: Text.WordWrap
                                         maximumLineCount: 200
                                         elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        textFormat: Text.PlainText
+                                        text: (semDelegate.passage.location || "") + " · quran.idiaz.io"
+                                        color: root.mutedC
+                                        font.pixelSize: Style.font.caption
+                                        visible: !!semDelegate.passage.sections
+                                    }
+                                    Flow {
+                                        width: parent.width
+                                        spacing: Style.space(4)
+                                        visible: !!semDelegate.passage.sections
+                                        Repeater {
+                                            model: ["Tafsir", "Urdu", "Words", "Page"]
+                                            Button {
+                                                required property string modelData
+                                                text: modelData
+                                                horizontalPadding: Style.space(6)
+                                                onClicked: root.showStudy(modelData + " " + semDelegate.passage.ayah_key)
+                                            }
+                                        }
+                                    }
+                                    Flow {
+                                        width: parent.width
+                                        spacing: Style.space(4)
+                                        Repeater {
+                                            model: semDelegate.passage.related || []
+                                            Button {
+                                                required property string modelData
+                                                text: modelData
+                                                horizontalPadding: Style.space(5)
+                                                onClicked: root.showStudy("Tafsir " + modelData)
+                                            }
+                                        }
+                                    }
+                                    Repeater {
+                                        model: (semDelegate.passage.sections || []).filter(function(d) {
+                                            var mode = semDelegate.passage.mode;
+                                            return d.kind === mode || (d.kind === "word" && mode === "words") || d.kind === "related";
+                                        })
+                                        Column {
+                                            id: studyPart
+                                            required property var modelData
+                                            width: semCol.width
+                                            spacing: Style.space(5)
+                                            property bool expanded: modelData.kind === "word" || modelData.kind === "related"
+                                            Text {
+                                                textFormat: Text.PlainText
+                                                width: parent.width
+                                                text: (studyPart.expanded ? "▾ " : "▸ ") + studyPart.modelData.title
+                                                color: root.accentC
+                                                font.pixelSize: Style.font.bodySmall
+                                                wrapMode: Text.Wrap
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (studyPart.modelData.kind === "word")
+                                                            root.showStudy("Word " + studyPart.modelData.title.split(" ")[0] + " in " + semDelegate.passage.ayah_key);
+                                                        else
+                                                            studyPart.expanded = !studyPart.expanded;
+                                                    }
+                                                }
+                                            }
+                                            Text {
+                                                textFormat: Text.PlainText
+                                                width: parent.width
+                                                visible: studyPart.expanded
+                                                text: studyPart.modelData.text
+                                                color: root.fg
+                                                wrapMode: Text.Wrap
+                                                font.pixelSize: Style.font.body
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1704,7 +1806,7 @@ BarWidget {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        Qt.openUrlExternally(modelData.url);
+                                        root.openResource(modelData);
                                     }
                                 }
 
@@ -1740,7 +1842,7 @@ BarWidget {
                                         textFormat: Text.PlainText
                                         id: qcomBadgeText
                                         anchors.centerIn: parent
-                                        text: modelData.badge + " ↗"
+                                        text: modelData.badge + (modelData.query ? " ›" : " ↗")
                                         color: root.accentC
                                         font.family: root.barFontFamily
                                         font.pixelSize: Style.font.caption

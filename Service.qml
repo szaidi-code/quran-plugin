@@ -1638,11 +1638,20 @@ Item {
         }
     }
 
+    function studyCommand(action, argument) {
+        return ["python3", decodeURIComponent(Qt.resolvedUrl("study.py").toString().slice(7)), action, argument];
+    }
+
     function searchQuran(query) {
         var q = String(query || "").trim();
         if (q === "") {
             root.clearSemanticSearch();
             return false;
+        }
+        if (/^(tafsir|tafseer|urdu|page|words?|grammar|context|word [0-9]+)$/i.test(q)) {
+            var chapter = root.surahs[root.surahNumber - 1];
+            var ayah = root.exactAyah || Model.estimateAyah(chapter.total_verses, root.mpvPositionMs, root.mpvDurationMs);
+            q += " " + root.surahNumber + ":" + ayah;
         }
         var command = Model.playbackRequest(q, root.surahs, root.surahNumber);
         if (command && command.error) {
@@ -1655,7 +1664,7 @@ Item {
             root.playSurah(root.reciterId, command.surah);
             return true;
         }
-        if (command && command.ayah)
+        if (command && command.ayah && q.indexOf(":") < 0)
             q = command.surah + ":" + command.ayah;
         root.semanticSearchResults = [];
         root.errorMessage = "";
@@ -1664,9 +1673,7 @@ Item {
         root.searchingQuran = true;
         root.lastSearchQuery = q;
         mcpSearchProc.lastStdout = "";
-        mcpSearchProc.command = Model.isSpanQuery(q) && root.quranctlBinary
-            ? [root.quranctlBinary, "search", q, "--limit", "8"]
-            : ["python3", decodeURIComponent(Qt.resolvedUrl("study.py").toString().slice(7)), "ask", q];
+        mcpSearchProc.command = root.studyCommand("ask", q);
         mcpSearchProc.running = true;
         return true;
     }
@@ -1687,16 +1694,15 @@ Item {
     }
 
     function navigateSpan(kind, val) {
-        if (!root.quranctlBinary)
-            return false;
         var n = parseInt(val, 10);
         if (isNaN(n) || n < 1)
             return false;
-        var flag = kind === "page" ? "--page" : (kind === "hizb" ? "--hizb" : "--juz");
+        if (!Model.isSpanQuery(kind + " " + n))
+            return false;
         if (mcpNavigateProc.running)
             mcpNavigateProc.running = false;
         mcpNavigateProc.lastStdout = "";
-        mcpNavigateProc.command = [root.quranctlBinary, "navigate", flag, String(n)];
+        mcpNavigateProc.command = root.studyCommand("verse", kind + " " + n);
         mcpNavigateProc.running = true;
         return true;
     }
@@ -1714,8 +1720,6 @@ Item {
         }
         if (cached)
             root.currentAyahData = cached;
-        if (!root.quranctlBinary)
-            return false;
         if (mcpAyahProc.running && mcpAyahProc.targetKey === key && (!withTafsir || mcpAyahProc.withTafsir))
             return true;
         if (mcpAyahProc.running)
@@ -1726,10 +1730,7 @@ Item {
         mcpAyahProc.targetKey = key;
         mcpAyahProc.withTafsir = !!withTafsir;
         mcpAyahProc.lastStdout = "";
-        var cmd = [root.quranctlBinary, "ayah", key];
-        if (withTafsir)
-            cmd.push("--with-tafsir");
-        mcpAyahProc.command = cmd;
+        mcpAyahProc.command = root.studyCommand("verse", key);
         mcpAyahProc.running = true;
         return true;
     }

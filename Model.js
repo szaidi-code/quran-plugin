@@ -1078,3 +1078,27 @@ function nextPreset(values, current) {
 function sleepRemaining(deadline, now) {
   return Math.max(0, Math.ceil((deadline - now) / 1000))
 }
+
+// Commands are parsed locally. Never hand a user's words to a shell.
+function playbackRequest(text, chapters, current) {
+  var raw = String(text).trim().toLowerCase().replace(/[?!.]+$/, "")
+  var play = /^(?:(?:can|could|would) you )?(?:please )?(?:play|recite|listen to)\s+/.exec(raw)
+  if (play) raw = raw.slice(play[0].length)
+  raw = raw.replace(/^(?:show|read|explain|open)\s+/, "").replace(/^(?:surah?|chapter)\s+/, "")
+  if (/^aya[ht](?:ul| al| ul)?[ -]kursi$/.test(raw)) raw = "2:255"
+  var ref = /(?:^|\s)(\d{1,3}:\d{1,3})(?:$|\s)/.exec(raw)
+  if (ref && !play) raw = ref[1]
+  raw = raw.replace(/^(?:verse|ayah?|ayat)\s+(?=\d+:)/, "")
+  var reverse = /^(?:ayah?|ayat|verse)\s+(\d+)(?:\s+(?:of|from|in)\s+(?:surah?\s+)?(.+))?$/.exec(raw)
+  if (reverse) raw = (reverse[2] || current) + ":" + reverse[1]
+  var pair = /^(.+?)(?:\s*:\s*|[, ]+(?:ayah?|ayat|verse)\s+)(\d+)$/.exec(raw)
+  if (!pair && !play) return null
+  var name = (pair ? pair[1] : raw).trim()
+  var hits = filterSurahs(chapters, name)
+  if (!hits.length || (/^\d+$/.test(name) && hits[0].number !== Number(name))) return {error:"Unknown surah"}
+  var c = hits[0]
+  if (hits.length > 1 && surahScore(c,name) === surahScore(hits[1],name)) return {error:"Use the surah number to clarify"}
+  var a = pair ? Number(pair[2]) : 0
+  if (pair && (a < 1 || a > c.totalVerses)) return {error:"Ayah must be between 1 and " + c.totalVerses}
+  return {play:!!play, surah:c.number, ayah:a}
+}

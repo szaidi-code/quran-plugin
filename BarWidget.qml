@@ -90,16 +90,13 @@ BarWidget {
     readonly property var filteredReciters: Model.filterReciters(quranService ? quranService.reciters : [], root.reciterQuery)
     readonly property var semanticResults: (quranService && quranService.semanticSearchResults) ? quranService.semanticSearchResults : []
 
-    Timer {
-        id: semanticSearchTimer
-        interval: 450
-        repeat: false
-        onTriggered: {
-            if (root.activeTab === "surah" && quranService) {
-                var q = root.surahQuery.trim();
-                if (q.length >= 2)
-                    quranService.searchQuran(q);
-            }
+    FontLoader { id: indo }
+    Process {
+        command: ["python3", decodeURIComponent(Qt.resolvedUrl("study.py").toString().slice(7)), "font"]
+        running: true
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: if (text.trim().startsWith("file:///")) indo.source = text.trim()
         }
     }
 
@@ -119,7 +116,7 @@ BarWidget {
         var sNum = root.currentSurah ? root.currentSurah.number : 1;
         var sName = root.currentSurah ? (root.currentSurah.transliteration || "Surah") : "Surah";
         var totalV = root.currentSurah ? (root.currentSurah.total_verses || root.currentSurah.totalVerses || 1) : 1;
-        var curAyah = Model.estimateAyah(totalV, seekBar.pos, seekBar.dur);
+        var curAyah = (quranService && quranService.exactAyah) || Model.estimateAyah(totalV, seekBar.pos, seekBar.dur);
         var pNum = Model.getSurahPage(sNum);
         var jNum = Model.getSurahJuz(sNum);
 
@@ -424,6 +421,13 @@ BarWidget {
     }
 
     function activateCursor() {
+        if (root.activeTab === "surah" && quranService) {
+            var cmd = Model.playbackRequest(root.surahQuery, quranService.surahs, quranService.surahNumber);
+            if (cmd) {
+                quranService.searchQuran(root.surahQuery);
+                return;
+            }
+        }
         if (root.activeTab === "surah") {
             if (root.filteredSurahs.length > 0) {
                 var s = root.filteredSurahs[root.listCursor];
@@ -592,7 +596,7 @@ BarWidget {
 
                                 Text {
                                     width: parent.width
-                                    text: currentReciter ? Model.reciterDisplayLabel(currentReciter, root.lang()) : "Quran Player"
+                                    text: quranService && quranService.exactAyah ? "Mishary Alafasi · Ayah " + quranService.exactAyah : currentReciter ? Model.reciterDisplayLabel(currentReciter, root.lang()) : "Quran Player"
                                     color: root.mutedC
                                     font.family: root.barFontFamily
                                     font.pixelSize: Style.font.bodySmall
@@ -1142,7 +1146,7 @@ BarWidget {
                                         }
                                         verticalPadding: Style.space(8)
                                         horizontalPadding: Style.space(12)
-                                        placeholderText: root.activeTab === "surah" ? "Search surah, number, topic, 2:255, juz 30, page 50..." : (root.activeTab === "reciter" ? (root.tr("searchReciter") + ((quranService && quranService.reciters) ? " (" + quranService.reciters.length + ")" : "")) : "Search bookmarks...")
+                                        placeholderText: root.activeTab === "surah" ? "Ask a question or play 2:255…" : (root.activeTab === "reciter" ? (root.tr("searchReciter") + ((quranService && quranService.reciters) ? " (" + quranService.reciters.length + ")" : "")) : "Search bookmarks...")
                                         foreground: root.fg
                                         font.family: root.barFontFamily
                                         text: root.activeTab === "surah" ? root.surahQuery : (root.activeTab === "reciter" ? root.reciterQuery : root.bookmarkQuery)
@@ -1151,19 +1155,8 @@ BarWidget {
                                                 root.surahQuery = text;
                                                 root.listCursor = 0;
                                                 var q = text.trim();
-                                                if (q === "") {
-                                                    semanticSearchTimer.stop();
-                                                    if (quranService)
-                                                        quranService.clearSemanticSearch();
-                                                } else if (Model.isVerseKeyQuery(q) || Model.isSpanQuery(q) || (root.filteredSurahs.length === 0 && q.length >= 3)) {
-                                                    // Verse keys and juz/page/hizb jumps always resolve through Quran.ai; a
-                                                    // free-text phrase only goes there once it is 3+ chars and no surah
-                                                    // matched locally, so short fragments don't spawn a 1-2 s round trip
-                                                    // on every keystroke.
-                                                    semanticSearchTimer.restart();
-                                                } else {
-                                                    semanticSearchTimer.stop();
-                                                }
+                                                if (quranService)
+                                                    quranService.clearSemanticSearch();
                                             } else if (root.activeTab === "reciter") {
                                                 reciterSearchTimer.restart();
                                             } else {
@@ -1197,7 +1190,7 @@ BarWidget {
                                             }
 
                                             Text {
-                                                text: findAyahBtn.isSearching ? "Searching..." : "Find Ayah"
+                                                text: findAyahBtn.isSearching ? "Searching..." : "Ask / Play"
                                                 color: root.accentC
                                                 font.family: root.barFontFamily
                                                 font.pixelSize: Style.font.caption
@@ -1219,7 +1212,7 @@ BarWidget {
 
                                         PanelToolTip {
                                             visible: findAyahMouse.containsMouse
-                                            text: "Semantic search across all 6,236 Ayahs via Quran.ai"
+                                            text: "Ask quran.idiaz.io or play a surah or ayah"
                                             fontFamily: root.barFontFamily
                                         }
                                     }
@@ -1377,6 +1370,17 @@ BarWidget {
                                     anchors.margins: Style.space(10)
                                     spacing: Style.space(4)
 
+                                    Text {
+                                        width: parent.width
+                                        visible: !!modelData.summary
+                                        text: "Local summary · " + (modelData.summary || "")
+                                        textFormat: Text.PlainText
+                                        wrapMode: Text.WordWrap
+                                        font.family: root.barFontFamily
+                                        font.pixelSize: Style.font.bodySmall
+                                        color: root.fg
+                                    }
+
                                     Row {
                                         width: parent.width
                                         spacing: Style.space(6)
@@ -1422,12 +1426,13 @@ BarWidget {
                                         width: parent.width
                                         visible: Boolean(modelData.arabic)
                                         text: modelData.arabic || ""
+                                        textFormat: Text.PlainText
                                         color: root.fg
-                                        font.family: root.barFontFamily
-                                        font.pixelSize: Style.font.bodySmall
+                                        font.family: indo.status === FontLoader.Ready ? indo.name : root.barFontFamily
+                                        font.pixelSize: Style.space(23)
                                         horizontalAlignment: Text.AlignRight
                                         wrapMode: Text.WordWrap
-                                        maximumLineCount: 2
+                                        maximumLineCount: 200
                                         elide: Text.ElideRight
                                     }
 
@@ -1435,11 +1440,12 @@ BarWidget {
                                         width: parent.width
                                         visible: Boolean(modelData.translation)
                                         text: modelData.translation || ""
+                                        textFormat: Text.PlainText
                                         color: root.mutedC
                                         font.family: root.barFontFamily
                                         font.pixelSize: Style.font.caption
                                         wrapMode: Text.WordWrap
-                                        maximumLineCount: 2
+                                        maximumLineCount: 200
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -1952,7 +1958,7 @@ BarWidget {
                                         visible: Boolean(modelData.arabicText)
                                         text: modelData.arabicText || ""
                                         color: root.fg
-                                        font.family: root.barFontFamily
+                                        font.family: indo.status === FontLoader.Ready ? indo.name : root.barFontFamily
                                         font.pixelSize: Style.font.caption
                                         horizontalAlignment: Text.AlignRight
                                         elide: Text.ElideRight

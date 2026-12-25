@@ -8,6 +8,16 @@ An elegant, feature-rich Quran recitation player and reader companion for the Om
 
 ---
 
+## Ask and play in 1.4
+
+Install Python 3 alongside mpv. In the Surahs tab enter a question, topic, or verse and press **Ask / Play**. For example, try `What does the Quran say about patience?` or `2:255`. The widget shows source passages and their English translations from [Quran MCP](https://quran.idiaz.io/). The results are retrieved passages. No separate language model is required on Linux. For an optional cited summary, set `QURAN_OLLAMA_MODEL` in the shell environment to an installed local Ollama model name and restart Omarchy Shell. This sends your question and retrieved translations to the local Ollama server on port 11434. Unavailable models or references outside the result set fall back to the original passages. The original Quran.ai CLI and navigation commands remain available.
+
+* `Play Surah Yaseen` plays the selected full-surah reciter.
+* `Play Al Baqarah ayat 255`, `play verse 5 of Yaseen`, and `play 2:255` play an individual Mishary Alafasi recording. Tapping an answer or a saved ayah without a timestamp does the same. Time-based bookmarks still open the original recording.
+* Use **Bookmarks → Sync** to pull saved ayahs after browser sign-in. Imported bookmarks are local copies. Editing one does not change your Quran.com account.
+
+Submitted topics go to quran.idiaz.io/mcp. Matching verse references go to api.quran.com for IndoPak text. Individual Alafasi recordings come from verses.quran.com. The widget caches them under `$XDG_CACHE_HOME/szaidi.quran` (default `~/.cache/szaidi.quran`). It downloads the checksum-verified [QuranWBW IndoPak font](https://github.com/quran/quran.com-frontend-next/tree/master/public/fonts/quran/hafs/nastaleeq/indopak) there on first use. Remove that cache when uninstalling if desired. The application does not send Quran.com credentials to MCP.
+
 ## Playback controls in 1.3
 
 Use −15s and +15s to replay or skip a passage in a seekable recording. Below the transport controls, click the speed to cycle through 1×, 1.25×, 1.5× and 0.75×. Click **Sleep** to set 15, 30, 45 or 60 minutes. One more click cancels it. The timer uses elapsed wall time, including pauses, and pauses playback without clearing your position. Both settings last for the current service session. The timer runs even when the popup is closed.
@@ -20,13 +30,13 @@ The QML release continues to use the unchanged, checksum-pinned v1.2.0 Go binari
 * **Monochrome Closed Mushaf Icon**: Uniform, clean icon matching the system bar theme.
 * **Reader Location Tracker ("Where The Reader Is")**: Live indicator computing current Surah, estimated Ayah, Juz, Hizb, Page number in the Madinah Mushaf, and progress percentage.
 * **Reading Bookmarks, Quran.com Cloud Sync & Context Preview**: Save bookmarks with timestamp and ayah position, sync your cloud bookmarks and reading sessions from Quran.com (via OAuth2 PKCE or browser sign-in bridge), and preview Uthmani Arabic script and English translation right on each bookmark card.
-* **Semantic "Find Ayah & Play" Search (`mcp.quran.ai`)**: Search the Quran by natural-language meaning or topic (e.g., `"patience in hardship"`, `"mercy"`) or exact verse key (`2:255`) and jump straight to the matching Ayah's audio timestamp.
+* **Ask / Play** searches the Quran MCP for source passages and plays individual ayahs.
 * **Live Now-Playing Ayah Reader & Inline Tafsir Drawer**: View Uthmani Arabic script, M.A.S. Abdel Haleem translation, and an expandable **Tafsir Ibn Kathir** drawer directly inside the Now-Playing card.
 * **Quick Jump by Juz, Page, or Hizb**: One-click navigation pills and CLI/IPC commands to jump directly to any Juz (1–30), Madinah Mushaf Page (1–604), or Hizb (1–60).
 * **Quran.com Explore Suite**: Direct one-click access to the current Ayah on Quran.com, Ibn Kathir/Sa'di Tafsir, word-by-word morphology/grammar, Madinah Mushaf layout, and the personalized reading experience guide.
 * **Model Context Protocol (MCP) Server**: Built-in Python MCP server (`mcp/server.py`) plus native Go Streamable HTTP client (`cmd/quranctl/mcp.go`) connected to Quran Foundation's `https://mcp.quran.ai`.
 * **Instant Streaming & Offline Audio**: Fast byte-range streaming via a hardened loopback Go audio proxy (`quranproxyd`) with deep media validation and background full-mushaf caching.
-* **Multilingual, Forgiving Search**: Instant ranked search across 114 Surahs and 240+ reciters. Spelling, diacritics, hyphens and the "Al-" article don't matter: `yaseen`, `ya sin`, `يس`, `36`, `surah 36`, `36:5` and `page 440` all find Ya-Sin; `juz 30` lists every surah in the juz; `the cow`, `kahf` or `rahman` work too. Reciters match on English or Arabic names with words in any order (`alafasy mishary`). Anything that finds no surah locally is sent to Quran.ai as a topic search.
+* **Multilingual, Forgiving Search**: Instant ranked search across 114 Surahs and 240+ reciters. Spelling, diacritics, hyphens and the "Al-" article don't matter: `yaseen`, `ya sin`, `يس`, `36`, `surah 36`, `36:5` and `page 440` all find Ya-Sin; `juz 30` lists every surah in the juz; `the cow`, `kahf` or `rahman` work too. Reciters match on English or Arabic names with words in any order (`alafasy mishary`). Submit a topic with Ask / Play to look up matching passages.
 
 ## Command Line
 
@@ -36,7 +46,7 @@ The widget and the service both answer `omarchy-shell` IPC calls:
 omarchy-shell quran-ui open                 # open the player popup
 omarchy-shell quran-ui openTab reciter      # surah | reciter | bookmarks | qurancom
 omarchy-shell quran-ui search "juz 30"      # open on the surah tab with a query filled in
-omarchy-shell quran-ui search "patience"    # topics go to Quran.ai semantic search
+omarchy-shell quran-ui search "patience"    # returns passages from quran.idiaz.io
 omarchy-shell quran status                  # playback state as JSON
 omarchy-shell quran playSurah ar.alafasy 36 # play a surah by reciter id and number
 ```

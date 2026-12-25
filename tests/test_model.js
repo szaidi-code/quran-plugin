@@ -341,5 +341,17 @@ ok("sleep cancels", M.nextPreset(M.SLEEP_MINUTES, 60) === 0);
 ok("sleep rounds up", M.sleepRemaining(1501, 500) === 2);
 ok("sleep expires after wake", M.sleepRemaining(500, 1501) === 0);
 
+const request = q => M.playbackRequest(q, M.parseSurahs(SURAHS), 36);
+ok("command: alias", request("Play Surah Yaseen").surah === 36);
+ok("command: named surah and ayat", request("play al baqarah ayat 255").ayah === 255);
+ok("command: verse first", request("play verse 5 of Yaseen").surah === 36);
+ok("command: current chapter", request("recite ayat 4").surah === 36);
+ok("command: labelled key", request("play ayat 2:255").surah === 2);
+ok("command: invalid verse", !!request("play 2:287").error);
+ok("command: invalid surah", !!request("play 115").error);
+ok("command: zero is invalid", !!request("play 2:0").error);
+ok("command: question stays silent", !request("What does 2:255 mean?").play);
+ok("command: topic", request("What is patience?") === null);
+
 console.log("\nmodel.js: " + pass + " passed, " + fail + " failed");
 process.exit(fail === 0 ? 0 : 1);

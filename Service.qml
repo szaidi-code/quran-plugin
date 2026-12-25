@@ -470,6 +470,8 @@ Item {
     // --- playback control -----------------------------------------------------
 
     function playSurah(reciterId_, surahNumber_) {
+        verseClip.cancelled = true;
+        root.exactAyah = 0;
         if (!Model.isValidSurahNumber(surahNumber_)) {
             root.errorMessage = Model.tr(root.language, "invalidInput");
             return;
@@ -712,6 +714,8 @@ Item {
             root.errorMessage = Model.tr(root.language, "playbackFailed");
             return;
         }
+        if (source !== verseClip.url)
+            root.exactAyah = 0;
         root.currentSource = source;
         root.lastSource = source;
         root.mpvEof = false;
@@ -749,6 +753,8 @@ Item {
     }
 
     function stopPlayback() {
+        verseClip.cancelled = true;
+        root.exactAyah = 0;
         root._mpvCommand(["stop"]);
         root.currentSource = "";
         root.lastSource = "";
@@ -821,6 +827,17 @@ Item {
     }
 
     function _onEndOfMedia() {
+        if (root.exactAyah) {
+            if (root.playbackMode === Model.MODE_REPEAT_ONE)
+                root._mpvLoad(root.currentSource, true, 0);
+            else if (root.playbackMode !== Model.MODE_SINGLE) {
+                if (root.exactAyah < root.surahs[root.surahNumber - 1].total_verses)
+                    root.playExact(root.surahNumber, root.exactAyah + 1);
+                else if (root.surahNumber < 114 || root.playbackMode === Model.MODE_REPEAT_ALL)
+                    root.playExact(root.surahNumber % 114 + 1, 1);
+            }
+            return;
+        }
         var n = root.surahNumber;
         var id = root.reciterId;
         switch (root.playbackMode) {
@@ -1412,7 +1429,7 @@ Item {
             reciterId: root.reciterId,
             surahNumber: root.surahNumber,
             playbackMode: root.playbackMode,
-            position: root.savedPosition,
+            position: root.exactAyah ? 0 : root.savedPosition,
             wasPlaying: root.isPlaying,
             cacheLimitMb: root.cacheLimitMb,
             reciters: root.reciters,
@@ -1459,6 +1476,11 @@ Item {
             if (targetTs > 0 && Math.abs(posMs - targetTs) <= 15000)
                 estimatedAyah = root.currentAyahData.ayah;
         }
+        if (root.exactAyah) {
+            estimatedAyah = root.exactAyah;
+            rLabel = "Mishary Alafasi";
+            rId = "ar.alafasy";
+        }
         var page = Model.getSurahPage(sNum);
         var juz = Model.getSurahJuz(sNum);
         var arabicName = (curSurahObj && curSurahObj.name) ? curSurahObj.name : "";
@@ -1469,13 +1491,13 @@ Item {
             surah: sNum,
             surahName: sLabel,
             surahArabic: arabicName,
-            ayah: estimatedAyah,
+            ayah: root.exactAyah || estimatedAyah,
             totalVerses: totalVerses,
             juz: (cachedAyah && cachedAyah.juz) ? cachedAyah.juz : juz,
             page: (cachedAyah && cachedAyah.page) ? cachedAyah.page : page,
             reciterId: rId,
             reciter: rLabel,
-            timestamp_ms: posMs,
+            timestamp_ms: root.exactAyah ? 0 : posMs,
             duration_ms: durMs,
             arabicText: (cachedAyah && cachedAyah.arabic) ? cachedAyah.arabic : "",
             translation: (cachedAyah && cachedAyah.translation) ? cachedAyah.translation : "",
@@ -1549,16 +1571,9 @@ Item {
         var surahToUse = bm.surah || root.surahNumber;
         var pos = bm.timestamp_ms || 0;
 
-        if (pos === 0 && bm.ayah > 1) {
-            root.pendingAyahSeek = {
-                surah: surahToUse,
-                ayah: bm.ayah,
-                totalVerses: bm.totalVerses || 100
-            };
-        } else {
-            root.pendingAyahSeek = null;
-        }
-
+        if ((pos === 0 || bm.remoteId) && bm.ayah > 0)
+            return root.playExact(surahToUse, bm.ayah);
+        root.pendingAyahSeek = null;
         root.reciterId = reciterToUse;
         root.surahNumber = surahToUse;
         root.savedPosition = pos;
@@ -1580,22 +1595,78 @@ Item {
         return true;
     }
 
+    property int exactAyah: 0
+
+    function playExact(s, a) {
+        var chapter = root.surahs[Number(s) - 1];
+        if (!chapter || !Number.isInteger(Number(a)) || a < 1 || a > chapter.total_verses || verseClip.running)
+            return false;
+        surahDebounce.stop();
+        root.pendingTarget = null;
+        verseClip.chapter = Number(s);
+        verseClip.verse = Number(a);
+        verseClip.url = "";
+        verseClip.cancelled = false;
+        root.errorMessage = "";
+        verseClip.command = ["python3", decodeURIComponent(Qt.resolvedUrl("study.py").toString().slice(7)), "audio", s + ":" + a];
+        verseClip.running = true;
+        return true;
+    }
+
+    Process {
+        id: verseClip
+        property int chapter
+        property int verse
+        property bool cancelled
+        property string url
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: verseClip.url = text.trim()
+        }
+        onExited: function(code) {
+            if (verseClip.cancelled)
+                return;
+            if (code !== 0 || !verseClip.url.startsWith("file:///") || !verseClip.url.endsWith(".mp3")) {
+                root.errorMessage = "Could not load the ayah recording.";
+                return;
+            }
+            root.pendingAyahSeek = null;
+            root.surahNumber = verseClip.chapter;
+            root.savedPosition = 0;
+            root._mpvLoad(verseClip.url, true, 0);
+            root.exactAyah = verseClip.verse;
+        }
+    }
+
     function searchQuran(query) {
         var q = String(query || "").trim();
         if (q === "") {
             root.clearSemanticSearch();
             return false;
         }
-        if (!root.quranctlBinary) {
-            root.errorMessage = Model.tr(root.language, "setupRequired");
+        var command = Model.playbackRequest(q, root.surahs, root.surahNumber);
+        if (command && command.error) {
+            root.errorMessage = command.error;
             return false;
         }
+        if (command && command.play) {
+            if (command.ayah)
+                return root.playExact(command.surah, command.ayah);
+            root.playSurah(root.reciterId, command.surah);
+            return true;
+        }
+        if (command && command.ayah)
+            q = command.surah + ":" + command.ayah;
+        root.semanticSearchResults = [];
+        root.errorMessage = "";
         if (mcpSearchProc.running)
             mcpSearchProc.running = false;
         root.searchingQuran = true;
         root.lastSearchQuery = q;
         mcpSearchProc.lastStdout = "";
-        mcpSearchProc.command = [root.quranctlBinary, "search", q, "--limit", "8"];
+        mcpSearchProc.command = Model.isSpanQuery(q) && root.quranctlBinary
+            ? [root.quranctlBinary, "search", q, "--limit", "8"]
+            : ["python3", decodeURIComponent(Qt.resolvedUrl("study.py").toString().slice(7)), "ask", q];
         mcpSearchProc.running = true;
         return true;
     }
@@ -1612,44 +1683,7 @@ Item {
     function playAyahResult(item) {
         if (!item || !item.surah)
             return false;
-        var reciterToUse = root.reciterId || Model.DEFAULT_RECITER;
-        var surahToUse = parseInt(item.surah, 10) || 1;
-        var ayahToUse = parseInt(item.ayah, 10) || 1;
-        var pos = parseInt(item.timestamp_ms, 10) || 0;
-        var totalV = parseInt(item.total_verses || item.totalVerses, 10) || 100;
-
-        if (pos === 0 && ayahToUse > 1) {
-            root.pendingAyahSeek = {
-                surah: surahToUse,
-                ayah: ayahToUse,
-                totalVerses: totalV
-            };
-        } else {
-            root.pendingAyahSeek = null;
-        }
-
-        if (item.arabic || item.translation) {
-            var key = surahToUse + ":" + ayahToUse;
-            var nextCache = Object.assign({}, root.ayahCache);
-            var existing = nextCache[key] || {};
-            nextCache[key] = Object.assign({}, existing, {
-                ayah_key: key,
-                surah: surahToUse,
-                ayah: ayahToUse,
-                arabic: item.arabic || existing.arabic || "",
-                translation: item.translation || existing.translation || "",
-                juz: item.juz || existing.juz || Model.getSurahJuz(surahToUse),
-                page: item.page || existing.page || Model.getSurahPage(surahToUse),
-                timestamp_ms: pos
-            });
-            root.ayahCache = nextCache;
-            root.currentAyahData = nextCache[key];
-        }
-
-        root.surahNumber = surahToUse;
-        root.savedPosition = pos;
-        root._playSurahOrDownload(reciterToUse, surahToUse, true, pos);
-        return true;
+        return root.playExact(item.surah, item.ayah);
     }
 
     function navigateSpan(kind, val) {
@@ -2132,10 +2166,19 @@ Item {
                 if (parsed && Array.isArray(parsed.results)) {
                     root.lastSearchMode = parsed.mode || "semantic";
                     root.semanticSearchResults = parsed.results;
+                    if (parsed.mode === "idiaz") {
+                        var cache = Object.assign({}, root.ayahCache);
+                        parsed.results.forEach(function (row) {
+                            cache[row.ayah_key] = Object.assign({}, cache[row.ayah_key] || {}, row);
+                        });
+                        root.ayahCache = cache;
+                    }
                 } else {
                     root.semanticSearchResults = [];
                 }
             } else {
+                if (root.lastSearchQuery)
+                    root.errorMessage = "Quran lookup failed. Check Python 3 and your connection.";
                 root.semanticSearchResults = [];
             }
             mcpSearchProc.lastStdout = "";

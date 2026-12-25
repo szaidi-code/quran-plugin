@@ -878,9 +878,19 @@ BarWidget {
                         height: Style.space(40)
                         enabled: !!root.quranService
                         Button {
+                            text: "−15s"
+                            enabled: seekBar.dur > 0 && root.quranService && root.quranService.player.seekable
+                            onClicked: root.quranService.seek(Math.max(0, Math.min(seekBar.dur, seekBar.pos - 15000)))
+                        }
+                        Button {
                             text: (root.quranService ? root.quranService.playbackRate : 1) + "×"
                             tooltipText: "Playback speed"
                             onClicked: root.quranService.cycleRate()
+                        }
+                        Button {
+                            text: "+15s"
+                            enabled: seekBar.dur > 0 && root.quranService && root.quranService.player.seekable
+                            onClicked: root.quranService.seek(Math.max(0, Math.min(seekBar.dur, seekBar.pos + 15000)))
                         }
                         Button {
                             text: root.quranService && root.quranService.sleepSeconds > 0

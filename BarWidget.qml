@@ -276,6 +276,16 @@ BarWidget {
         }
     }
 
+    function resumeMark(index) {
+        var mark = root.quranService.bookmarks[index];
+        if (!mark || !root.quranService.pickupBookmark(index))
+            return;
+        if (mark.surah && mark.ayah > 0)
+            root.showStudy(mark.surah + ":" + mark.ayah);
+        else
+            root.close();
+    }
+
     function showStudy(query) {
         if (!root.quranService)
             return;
@@ -481,11 +491,7 @@ BarWidget {
             var bm = bms[root.listCursor];
             if (bm && quranService) {
                 var origIdx = quranService.bookmarks ? quranService.bookmarks.indexOf(bm) : -1;
-                if (origIdx !== -1)
-                    quranService.pickupBookmark(origIdx);
-                else
-                    quranService.pickupBookmark(root.listCursor);
-                root.close();
+                root.resumeMark(origIdx !== -1 ? origIdx : root.listCursor);
             }
         }
     }
@@ -1379,6 +1385,11 @@ BarWidget {
                             delegate: BorderSurface {
                                 id: semDelegate
                                 readonly property var passage: modelData
+                                readonly property var editions: passage.editions || []
+                                readonly property int selectedEdition: Math.max(0, editions.findIndex(function(entry) {
+                                    return root.quranService && entry.id === root.quranService.mcpEdition;
+                                }))
+                                readonly property var edition: editions[selectedEdition] || null
                                 required property var modelData
                                 required property int index
 
@@ -1480,14 +1491,27 @@ BarWidget {
                                         elide: Text.ElideRight
                                     }
 
+                                    Button {
+                                        visible: !!semDelegate.edition
+                                        text: semDelegate.edition ? semDelegate.edition.title + " ›" : ""
+                                        tooltipText: "Cycle translations returned by quran.idiaz.io"
+                                        onClicked: {
+                                            var entries = semDelegate.editions;
+                                            if (!root.quranService || !entries.length)
+                                                return;
+                                            root.quranService.mcpEdition = entries[(semDelegate.selectedEdition + 1) % entries.length].id;
+                                            root.quranService.saveState();
+                                        }
+                                    }
                                     Text {
                                         textFormat: Text.PlainText
                                         width: parent.width
-                                        visible: Boolean(modelData.translation)
-                                        text: modelData.translation || ""
+                                        visible: !!semDelegate.edition
+                                        text: semDelegate.edition ? semDelegate.edition.text : ""
+                                        horizontalAlignment: semDelegate.edition && semDelegate.edition.id !== "english" ? Text.AlignRight : Text.AlignLeft
                                         color: root.mutedC
                                         font.family: root.barFontFamily
-                                        font.pixelSize: Style.font.caption
+                                        font.pixelSize: Style.font.body
                                         wrapMode: Text.WordWrap
                                         maximumLineCount: 200
                                         elide: Text.ElideRight
@@ -1495,7 +1519,9 @@ BarWidget {
 
                                     Text {
                                         textFormat: Text.PlainText
-                                        text: (semDelegate.passage.location || "") + " · quran.idiaz.io"
+                                        wrapMode: Text.Wrap
+                                        width: parent.width
+                                        text: (semDelegate.passage.location || "") + " · quran.idiaz.io" + (semDelegate.passage.arabicSource && semDelegate.passage.arabicSource.source ? " · Arabic: " + semDelegate.passage.arabicSource.source : "")
                                         color: root.mutedC
                                         font.pixelSize: Style.font.caption
                                         visible: !!semDelegate.passage.sections
@@ -1914,11 +1940,7 @@ BarWidget {
                                     onClicked: {
                                         if (quranService) {
                                             var origIdx = quranService.bookmarks ? quranService.bookmarks.indexOf(modelData) : -1;
-                                            if (origIdx !== -1)
-                                                quranService.pickupBookmark(origIdx);
-                                            else
-                                                quranService.pickupBookmark(index);
-                                            root.close();
+                                            root.resumeMark(origIdx !== -1 ? origIdx : index);
                                         }
                                     }
                                 }
@@ -1989,11 +2011,7 @@ BarWidget {
                                             onClicked: {
                                                 if (quranService) {
                                                     var origIdx = quranService.bookmarks ? quranService.bookmarks.indexOf(modelData) : -1;
-                                                    if (origIdx !== -1)
-                                                        quranService.pickupBookmark(origIdx);
-                                                    else
-                                                        quranService.pickupBookmark(index);
-                                                    root.close();
+                                                    root.resumeMark(origIdx !== -1 ? origIdx : index);
                                                 }
                                             }
                                         }

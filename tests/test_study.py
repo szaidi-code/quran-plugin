@@ -66,6 +66,31 @@ class StudyTest(unittest.TestCase):
                 if mode == "page":
                     self.assertEqual(row["related"], ["2:46"])
 
+    def test_bookmark_uses_server_editions(self):
+        verse = dict(
+            verse_key="42:5",
+            arabic="original",
+            english="en",
+            translation_balagh="ur",
+            translation_jawadi="jawadi",
+        )
+
+        def reply(name, **args):
+            if name == "fetch_translation":
+                self.assertNotIn("edition", args)
+                self.assertEqual((args["surah"], args["ayah"]), (42, 5))
+                return {"verses": [verse], "sources": {"arabic": {"source": "sample"}}}
+            return self.response(name, **args)
+
+        with patch.object(study, "Client") as client:
+            client.return_value.tool.side_effect = reply
+            row = study.study("play 42:5", generate=False)["results"][0]
+            self.assertEqual(row["provider"], "https://quran.idiaz.io/mcp")
+            self.assertEqual(row["arabicSource"]["source"], "sample")
+            self.assertEqual(
+                [v["text"] for v in row["editions"]], ["ur", "jawadi", "en"]
+            )
+
     def test_wrong_reference(self):
         with patch.object(study, "Client") as client:
             client.return_value.tool.side_effect = self.response

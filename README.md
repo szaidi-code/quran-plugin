@@ -8,6 +8,10 @@ An elegant, feature-rich Quran recitation player and reader companion for the Om
 
 ---
 
+## Bookmark translations
+
+Picking up a saved ayah opens its study view and plays the recording. The widget asks quran.idiaz.io/mcp for all available translations. Click the translation name to cycle through editions. Your preference is saved locally. Balagh ul Quran is selected initially when available. The Arabic source credit identifies the original text supplied by the server.
+
 ## Integrated study in 1.5
 
 Ask and the integrated study views use [quran.idiaz.io/mcp](https://quran.idiaz.io/mcp). The client retrieves the server’s grounding token before requesting translation and commentary. It displays the returned Arabic verbatim with the IndoPak typeface. Tap a study heading to expand it.

@@ -112,6 +112,23 @@ def summary(q, rows):
     return ""
 
 
+def editions(row):
+    # Both search_verses and fetch_translation supply verbatim editions,
+    # but their Urdu field names differ.
+    result = []
+    for field, title in [
+        ("balagh", "Balagh ul Quran"),
+        ("namoona", "Tafseer-e-Namoona"),
+        ("jawadi", "Jawadi"),
+        ("anwar", "Anwar-ul-Najaf"),
+        ("english", "Yusuf Ali & Shakir"),
+    ]:
+        text = row.get("translation_" + field) or row.get(field)
+        if isinstance(text, str) and text.strip():
+            result.append(dict(id=field, title=title, text=text))
+    return result
+
+
 def enrich(row):
     key = row["verse_key"]
     if not re.fullmatch(r"[1-9]\d{0,2}:[1-9]\d{0,2}", key):
@@ -124,7 +141,9 @@ def enrich(row):
         surah=s,
         ayah=a,
         arabic=row["arabic"],
-        script="Tanzil · IndoPak font",
+        provider=BASE,
+        editions=editions(row),
+        arabicSource=row.get("arabicSource") or {},
         translation=row.get("english") or "",
         sections=[],
         related=[],
@@ -151,6 +170,10 @@ def detail(c, row, nonce, mode, position):
 
     data = optional(c, "fetch_tafsir", **args, **nonce)
     if data.get("verse_key") == key:
+        if not row["arabicSource"]:
+            row["arabicSource"] = data.get("sources", {}).get("arabic", {})
+        if not row["editions"]:
+            row["editions"] = editions(data)
         for field, title in [
             ("tafseer_al_kauthar", "Al-Kauthar"),
             ("tafseer_e_namoona", "Tafseer-e-Namoona"),
@@ -277,10 +300,13 @@ def study(q, generate=True):
         mode = "page"
     if key:
         s, a = map(int, key.groups())
-        rows = c.tool(
-            "fetch_translation", surah=s, ayah=a, edition="en.yusufali-shakir", **nonce
-        )["verses"]
-        rows = [r for r in rows if r.get("verse_key") == key[0]]
+        response = c.tool("fetch_translation", surah=s, ayah=a, **nonce)
+        source = response.get("sources", {}).get("arabic", {})
+        rows = [
+            dict(r, arabicSource=source)
+            for r in response["verses"]
+            if r.get("verse_key") == key[0]
+        ]
     else:
         words = re.findall(r"[^\W_]+", q.lower())
         stop = set(
@@ -309,7 +335,6 @@ def study(q, generate=True):
                     "fetch_translation",
                     surah=h["surah"],
                     ayah=h["ayah"],
-                    edition="en.yusufali-shakir",
                     **nonce,
                 ).get("verses", [])
                 rows = found + [r for r in rows if r["verse_key"] != h["verse_key"]]

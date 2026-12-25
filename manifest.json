@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "szaidi.quran",
   "name": "Quran",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "szaidi-code",
   "license": "MIT",
   "description": "Quran recitation player with streaming, caching, and downloads. IndoPak verse search and exact ayah playback require Python 3 and mpv; ships a local Go audio engine (attested prebuilts from GitHub Releases).",
